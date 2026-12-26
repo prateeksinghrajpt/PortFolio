@@ -6,6 +6,7 @@ export const profile = {
   github: 'https://github.com/prateeksinghrajpt',
   linkedin: 'https://www.linkedin.com/in/prateeksrajput/',
   leetcode: 'https://leetcode.com/u/prateeksinghrajput/',
+  instagram: 'https://www.instagram.com/nisheethsinghrajput/',
   photo: '/prateek.png',
   summary: 'I build practical Generative AI applications, agentic workflows, RAG pipelines and the full stack around them, from the database and APIs to the interface people use.',
 }
@@ -147,6 +148,12 @@ export const skills = [
   { title: 'Cloud & Delivery', about: 'Containerise, deploy and observe applications.', items: ['Microsoft Azure', 'Document Intelligence', 'Application Insights', 'Docker', 'CI/CD', 'Render', 'Vercel', 'Git'] },
   { title: 'Engineering Foundations', about: 'The fundamentals behind design decisions and problem solving.', items: ['System Design', 'Data Structures & Algorithms', 'OOP', 'Debugging'] },
   { title: 'Maths', about: 'The basis for modelling and evaluation.', items: ['Statistics', 'Probability'] },
+]
+
+export const outsideWork = [
+  { title: 'Strength training', text: 'Heavy lifting and physique training, including a 190 kg deadlift at 63 kg bodyweight.' },
+  { title: 'Fitness content', text: 'I share reels about lifting, discipline and self-improvement on Instagram as @nisheethsinghrajput.' },
+  { title: 'Running', text: 'Endurance alongside strength, including a 10K marathon.' },
 ]
 
 export const certifications = [
