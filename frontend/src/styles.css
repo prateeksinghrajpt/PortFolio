@@ -58,6 +58,11 @@ p { margin: 0 0 14px; }
 .button:disabled { opacity: .6; cursor: wait; }
 .socials { display: flex; flex-wrap: wrap; gap: 20px; font-size: 14px; color: var(--muted); }
 .socials a { display: flex; align-items: center; gap: 7px; }
+.social { position: relative; }
+.socials .preview { display: none; position: absolute; bottom: 100%; left: 50%; transform: translateX(-35%); width: 380px; padding-bottom: 10px; z-index: 20; }
+.social:first-child .preview { left: 0; transform: none; }
+.preview img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgb(0 0 0 / .35); }
+@media (hover: hover) { .social:hover .preview.ready, .social:focus-within .preview.ready { display: block; } }
 
 .portrait { margin: 0; justify-self: center; text-align: center; }
 .portrait-ring { width: 279px; max-width: 75vw; padding: 6px; border-radius: 50%; background: conic-gradient(from 0deg, var(--accent), var(--accent2), transparent, var(--accent)); animation: float 6s ease-in-out infinite; }

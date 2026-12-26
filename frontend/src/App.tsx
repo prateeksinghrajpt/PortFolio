@@ -8,11 +8,19 @@ import { certifications, dataScience, experience, leetcodeStats, outsideWork, pr
 const sections = [['about', 'About'], ['projects', 'Projects'], ['experience', 'Experience'], ['data', 'Data Science'], ['skills', 'Skills'], ['contact', 'Contact']]
 const filters: ('All' | Category)[] = ['All', 'Agentic AI', 'RAG & Data', 'Full Stack']
 
+// Stays hidden if the screenshot is missing.
+function ProfilePreview({ url, image }: { url: string; image: string }) {
+  const [ready, setReady] = useState(false)
+  return <a className={ready ? 'preview ready' : 'preview'} href={url} target="_blank" rel="noreferrer" tabIndex={-1} aria-hidden="true">
+    <img src={image} alt="" onLoad={() => setReady(true)} />
+  </a>
+}
+
 const socials = [
-  { label: 'GitHub', url: profile.github, Icon: Github },
-  { label: 'LinkedIn', url: profile.linkedin, Icon: Linkedin },
-  { label: 'LeetCode', url: profile.leetcode, Icon: Code2 },
-  { label: 'Instagram', url: profile.instagram, Icon: Instagram },
+  { label: 'GitHub', url: profile.github, Icon: Github, preview: '/github.png' },
+  { label: 'LinkedIn', url: profile.linkedin, Icon: Linkedin, preview: '/linkedin.png' },
+  { label: 'LeetCode', url: profile.leetcode, Icon: Code2, preview: '/leetcode-profile.png' },
+  { label: 'Instagram', url: profile.instagram, Icon: Instagram, preview: '/instagram.png' },
 ]
 
 type Theme = 'light' | 'dark'
@@ -113,7 +121,7 @@ function Portfolio() {
             <a className="button primary" href="#projects">See my work <ArrowRight size={16} /></a>
             <a className="button" href="#contact"><Mail size={16} /> Get in touch</a>
           </div>
-          <div className="socials">{socials.map(({ label, url, Icon }) => <a key={label} href={url} target="_blank" rel="noreferrer"><Icon size={17} /> {label}</a>)}</div>
+          <div className="socials">{socials.map(({ label, url, Icon, preview }) => <span key={label} className="social"><a href={url} target="_blank" rel="noreferrer"><Icon size={17} /> {label}</a>{preview && <ProfilePreview url={url} image={preview} />}</span>)}</div>
         </div>
         <figure className="portrait"><div className="portrait-ring"><img src={profile.photo} alt={profile.name} width={267} height={268} /></div><figcaption>{profile.location}</figcaption></figure>
       </section>
