@@ -12,7 +12,7 @@ function run(command: string): string {
     case 'skills': return skills.map((g) => `${g.title}: ${g.items.join(', ')}`).join('\n')
     case 'experience': return experience.map((e) => `${e.period}  ${e.role}, ${e.company}`).join('\n')
     case 'leetcode': return `${leetcodeStats.total} solved (easy ${leetcodeStats.easy}, medium ${leetcodeStats.medium}, hard ${leetcodeStats.hard}), ${leetcodeStats.updated}`
-    case 'contact': return `${profile.email}\n${profile.linkedin}\n${profile.github}`
+    case 'contact': return `${profile.email}\n${profile.linkedin}\n${profile.github}\n${profile.instagram}`
     default: return `command not found: ${command}. Type "help".`
   }
 }

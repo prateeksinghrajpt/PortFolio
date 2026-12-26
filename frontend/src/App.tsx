@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowRight, ArrowUpRight, Code2, Github, Linkedin, Mail, Menu, Moon, Sun, X } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Code2, Github, Instagram, Linkedin, Mail, Menu, Moon, Sun, X } from 'lucide-react'
 import AdminDashboard from './Admin'
 import Terminal from './Terminal'
 import { API_BASE_URL } from './api'
-import { certifications, dataScience, experience, leetcodeStats, profile, projects, skills, stats, type Category } from './data'
+import { certifications, dataScience, experience, leetcodeStats, outsideWork, profile, projects, skills, stats, type Category } from './data'
 
 const sections = [['about', 'About'], ['projects', 'Projects'], ['experience', 'Experience'], ['data', 'Data Science'], ['skills', 'Skills'], ['contact', 'Contact']]
 const filters: ('All' | Category)[] = ['All', 'Agentic AI', 'RAG & Data', 'Full Stack']
@@ -12,6 +12,7 @@ const socials = [
   { label: 'GitHub', url: profile.github, Icon: Github },
   { label: 'LinkedIn', url: profile.linkedin, Icon: Linkedin },
   { label: 'LeetCode', url: profile.leetcode, Icon: Code2 },
+  { label: 'Instagram', url: profile.instagram, Icon: Instagram },
 ]
 
 type Theme = 'light' | 'dark'
@@ -122,9 +123,9 @@ function Portfolio() {
       <section className="section wrap" id="about">
         <Heading kicker="ABOUT" title="One engineer, three hats" intro="I work from the data and the model through to the product around them." />
         <div className="grid three">
-          <article className="card reveal"><h3>AI Engineer</h3><p>I take AI features from proof of concept to deployment. Currently doing this at CCTech.</p><ul><li>Agentic and multi-agent workflows with LangGraph, tool calling and MCP</li><li>Hybrid RAG with reranking, evaluated with RAGAS and traced with LangSmith</li><li>Validation, retries, fallbacks and human approval for reliability</li></ul></article>
-          <article className="card reveal"><h3>Data Scientist</h3><p>I turn raw data into models and measurable results.</p><ul><li>Time-series forecasting with ARIMA, LSTM and Prophet</li><li>K-means clustering on eye-tracking data from 1,000+ driving scenarios</li><li>Fraud-detection pipeline work with Kafka and Spark</li></ul></article>
-          <article className="card reveal"><h3>Full Stack Developer</h3><p>I build the product around the model, from database to browser.</p><ul><li>Secure async REST APIs with FastAPI, authentication and RBAC</li><li>PostgreSQL, Redis and DuckDB data layers</li><li>React and TypeScript interfaces, shipped with Docker, Render and Vercel</li></ul></article>
+          <article className="card reveal"><h3>AI Engineer</h3><p>I design AI systems for production, not just demos, and take them from proof of concept to deployment. Currently doing this at CCTech.</p><ul><li>Architect agentic and multi-agent workflows with LangGraph, tool calling and MCP</li><li>Build hybrid RAG with reranking, and measure it with RAGAS and LangSmith instead of guessing</li><li>Design for failure with validation, retries, fallbacks and human approval</li></ul></article>
+          <article className="card reveal"><h3>Data Scientist</h3><p>I start from the problem, choose the method to fit it and judge the result by evidence.</p><ul><li>Forecast time series by applying ARIMA, LSTM and Prophet</li><li>Uncover patterns with K-means clustering on eye-tracking data from 1,000+ driving scenarios</li><li>Engineer fraud-detection pipelines on streaming data with Kafka and Spark</li></ul></article>
+          <article className="card reveal"><h3>Full Stack Developer</h3><p>I own features end to end, from data model and API contract to the interface and deployment.</p><ul><li>Design secure async REST APIs in FastAPI with authentication and role-based access control</li><li>Model data layers across PostgreSQL, Redis and DuckDB, using each where it fits</li><li>Ship React and TypeScript interfaces with Docker, Render and Vercel</li></ul></article>
         </div>
       </section>
 
@@ -188,6 +189,12 @@ function Portfolio() {
             <div className="links column">{certifications.map((cert) => <a key={cert.name} href={cert.url} target="_blank" rel="noreferrer">{cert.name} · {cert.issuer} <ArrowUpRight size={15} /></a>)}</div>
           </article>
         </div>
+      </section>
+
+      <section className="section wrap" id="outside">
+        <Heading kicker="OUTSIDE WORK" title="Lift. Code. Repeat." intro="The same consistency I bring to engineering, practised in the gym." />
+        <div className="grid three">{outsideWork.map((item) => <article className="card reveal" key={item.title}><h3>{item.title}</h3><p>{item.text}</p></article>)}</div>
+        <div className="links"><a href={profile.instagram} target="_blank" rel="noreferrer"><Instagram size={16} /> Follow on Instagram <ArrowUpRight size={15} /></a></div>
       </section>
 
       <section className="section wrap">
