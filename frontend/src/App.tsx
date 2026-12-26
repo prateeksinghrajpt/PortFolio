@@ -1,174 +1,216 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { createPortal } from 'react-dom'
-import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BrainCircuit, Check, Code2, Database, Github, Linkedin, Mail, Menu, Server, Sparkles, Workflow, X, Zap } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { ArrowRight, ArrowUpRight, Code2, Github, Linkedin, Mail, Menu, Moon, Sun, X } from 'lucide-react'
+import AdminDashboard from './Admin'
+import Terminal from './Terminal'
+import { API_BASE_URL } from './api'
+import { certifications, dataScience, experience, leetcodeStats, profile, projects, skills, stats, type Category } from './data'
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '')
+const sections = [['about', 'About'], ['projects', 'Projects'], ['experience', 'Experience'], ['data', 'Data Science'], ['skills', 'Skills'], ['contact', 'Contact']]
+const filters: ('All' | Category)[] = ['All', 'Agentic AI', 'RAG & Data', 'Full Stack']
 
-let projects = [
-  { number: '01', category: 'AI ENGINEERING · FULL STACK', title: 'AI-Powered SQL Copilot', description: 'A full-stack assistant that turns natural-language questions into SQL workflows, with query validation and a modular API architecture.', stack: ['Python', 'FastAPI', 'LangGraph', 'SQLGlot', 'PostgreSQL'], icon: Database, accent: 'blue', link: '' },
-  { number: '02', category: 'ENTERPRISE AI · RAG', title: 'Engineering Rule Extraction', description: 'A document-processing workflow designed to extract engineering rules from PDF and DOCX sources and persist structured results for downstream validation.', stack: ['Python', 'FastAPI', 'LLMs', 'RAG', 'Azure'], icon: BrainCircuit, accent: 'violet', link: '' },
-  { number: '03', category: 'AI WORKFLOWS · QUALITY', title: 'Duplicate Rule Detection', description: 'A semantic retrieval and LLM-assisted comparison workflow that shortlists similar engineering rules and evaluates duplication against explicit criteria.', stack: ['Embeddings', 'ChromaDB', 'LLMs', 'PostgreSQL'], icon: Workflow, accent: 'cyan', link: '' },
-  { number: '04', category: 'DEVELOPER TOOLS · MCP', title: 'NXOpen AI Code Generation', description: 'An MCP-based exploration of NXOpen API documentation retrieval to support engineering code generation and traceability from specifications to generated artifacts.', stack: ['Python', 'MCP', 'ChromaDB', 'C#', 'RAG'], icon: Code2, accent: 'orange', link: '' },
-]
-let skills = [
-  { title: 'AI & LLM Systems', items: ['AI Agents', 'RAG Pipelines', 'LangChain', 'LangGraph', 'Prompt Engineering', 'Embeddings', 'MCP'] },
-  { title: 'Backend Engineering', items: ['Python', 'FastAPI', 'REST APIs', 'Async Workflows', 'SQLAlchemy', 'System Design', 'API Optimization'] },
-  { title: 'Data & Storage', items: ['PostgreSQL', 'SQL', 'ChromaDB', 'FAISS', 'Vector Search', 'Query Optimization'] },
-  { title: 'Cloud & Delivery', items: ['Microsoft Azure', 'Azure OpenAI', 'Docker', 'Git', 'CI/CD', 'Vercel', 'Render'] },
+const socials = [
+  { label: 'GitHub', url: profile.github, Icon: Github },
+  { label: 'LinkedIn', url: profile.linkedin, Icon: Linkedin },
+  { label: 'LeetCode', url: profile.leetcode, Icon: Code2 },
 ]
 
-const resumeProjects = [
-  { number: '01', category: 'ENTERPRISE AI - DESIGN VALIDATION', title: 'Design Validation Tool', description: 'An AI-powered workflow that extracts engineering rules, detects duplicate or contradictory rules, and uses MCP-driven NXOpen code generation to validate engineering models.', stack: ['Python', 'FastAPI', 'LangChain', 'LangGraph', 'Azure AI Search', 'MCP'], icon: BrainCircuit, accent: 'violet', link: '' },
-  { number: '02', category: 'AI OPERATIONS - FULL STACK', title: 'OpsPilot', description: 'An incident-investigation platform with a React dashboard, FastAPI services, AI-assisted root-cause analysis, human-approved remediation plans, and health monitoring.', stack: ['Python', 'FastAPI', 'LLMs', 'AI Agents', 'PostgreSQL', 'Redis'], icon: Workflow, accent: 'cyan', link: 'https://ops-pilot-seven-delta.vercel.app/' },
-  { number: '03', category: 'AI DATA WORKSPACE - TEXT-TO-SQL', title: 'SQL Pilot', description: 'A private AI data workspace that turns uploaded files into per-user DuckDB projects and provides a safeguarded natural-language-to-SQL workflow.', stack: ['Python', 'FastAPI', 'LangGraph', 'PostgreSQL', 'DuckDB'], icon: Database, accent: 'blue', link: 'https://sql-pilot-gamma.vercel.app/' },
-]
+type Theme = 'light' | 'dark'
 
-const resumeSkills = [
-  { title: 'AI & Agentic AI', items: ['LLMs', 'Agentic AI', 'RAG', 'MCP', 'AI Agents', 'LangChain', 'LangGraph', 'Prompt Engineering'] },
-  { title: 'Backend Engineering', items: ['Python', 'TypeScript', 'FastAPI', 'REST APIs', 'Microservices', 'AsyncIO', 'Pydantic', 'JWT / OAuth', 'RBAC'] },
-  { title: 'Data & Retrieval', items: ['PostgreSQL', 'Redis', 'SQL', 'FAISS', 'Pinecone', 'Semantic Search', 'Embeddings', 'Reranking'] },
-  { title: 'Cloud & Engineering', items: ['Azure', 'Azure OpenAI', 'Azure AI Search', 'Azure AI Document Intelligence', 'Docker', 'CI/CD', 'Git', 'System Design'] },
-]
-
-projects = resumeProjects
-skills = resumeSkills
-
-function App() {
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [form, setForm] = useState({ name: '', email: '', message: '' })
-  const [formState, setFormState] = useState<'idle' | 'sending' | 'success' | 'error'>('idle')
-  const [formMessage, setFormMessage] = useState('')
-
-  async function submitContact(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setFormState('sending'); setFormMessage('')
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/contact`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.detail || 'Could not send your message. Please try again.')
-      setFormState('success'); setFormMessage('Message sent. Thanks for reaching out!')
-      setForm({ name: '', email: '', message: '' })
-    } catch (error) {
-      setFormState('error')
-      setFormMessage(error instanceof Error ? error.message : 'Something went wrong. Please try again.')
-    }
+function useTheme() {
+  const [theme, setTheme] = useState<Theme>(() => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark')
+  useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
+  const toggle = () => {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    try { localStorage.setItem('theme', next) } catch { /* storage may be blocked */ }
+    setTheme(next)
   }
-
-  const closeMenu = () => setMenuOpen(false)
-  return <>
-    <header className="topbar"><a className="brand" href="#home" onClick={closeMenu}><span className="brand-mark">P<span>.</span></span><span>PRATEEK<span className="brand-sub">AI / BACKEND ENGINEER</span></span></a>
-      <button className="mobile-menu" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
-      <nav className={menuOpen ? 'nav nav-open' : 'nav'}><a href="#about" onClick={closeMenu}>About</a><a href="#work" onClick={closeMenu}>Projects</a><a href="#skills" onClick={closeMenu}>Expertise</a><a href="#contact" onClick={closeMenu}>Contact</a><a className="nav-cta" href="#contact" onClick={closeMenu}>Let's talk <ArrowUpRight size={15}/></a></nav>
-    </header>
-    <main>
-      <section className="hero section-wrap" id="home"><div className="hero-copy"><div className="eyebrow"><span className="status-dot"/> OPEN TO MEANINGFUL ENGINEERING OPPORTUNITIES</div>
-        <h1>Building intelligent<br/>systems for the <span className="gradient-text">real world.</span></h1>
-        <p className="hero-lede">I'm Prateek — an AI Engineer & Python Backend Engineer focused on turning LLM capabilities into reliable products, agentic workflows, and scalable backend systems.</p>
-        <div className="hero-actions"><a className="button button-primary" href="#work">Explore my work <ArrowRight size={17}/></a><a className="button button-ghost" href="#contact"><Mail size={16}/> Get in touch</a></div>
-        <div className="hero-socials"><a href="https://github.com/" target="_blank" rel="noreferrer"><Github size={17}/> GitHub <ArrowUpRight size={13}/></a><a href="https://www.linkedin.com/" target="_blank" rel="noreferrer"><Linkedin size={17}/> LinkedIn <ArrowUpRight size={13}/></a><span className="social-separator"/> <span>Based in India · Working globally</span></div>
-      </div><div className="hero-visual"><div className="visual-glow"/><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="code-window"><div className="window-bar"><div className="window-dots"><i/><i/><i/></div><span>agent_workflow.py</span><span className="window-live"><span/> LIVE</span></div><div className="code-body"><div className="code-line"><span className="line-no">01</span><span><b className="code-purple">class</b> <b className="code-blue">AIWorkflow</b>:</span></div><div className="code-line"><span className="line-no">02</span><span className="indent"><b className="code-purple">async def</b> <b className="code-yellow">execute</b>(self, task):</span></div><div className="code-line"><span className="line-no">03</span><span className="indent2">context = <b className="code-blue">await</b> self.retrieve(task)</span></div><div className="code-line"><span className="line-no">04</span><span className="indent2">result = <b className="code-blue">await</b> self.reason(context)</span></div><div className="code-line"><span className="line-no">05</span><span className="indent2"><b className="code-purple">return</b> self.validate(result)</span></div><div className="code-line code-comment"><span className="line-no">06</span><span># reliable by design <span className="cursor"/></span></div></div><div className="window-footer"><span><span className="green-dot"/> workflow ready</span><span>Python · async</span></div></div><div className="floating-chip chip-top"><BrainCircuit size={17}/><span><b>Agentic AI</b><small>Reason · Retrieve · Act</small></span></div><div className="floating-chip chip-bottom"><Server size={17}/><span><b>Backend systems</b><small>APIs · Data · Cloud</small></span></div><div className="visual-index">01 <span/> 04</div></div>
-        <a className="scroll-cue" href="#about"><span className="scroll-icon"><ArrowDown size={14}/></span> SCROLL TO EXPLORE</a>
-      </section>
-      <section className="proof-strip"><div><span className="proof-number">AI</span><span className="proof-label">Agentic workflows</span></div><div><span className="proof-number">API</span><span className="proof-label">Production backends</span></div><div><span className="proof-number">RAG</span><span className="proof-label">Knowledge retrieval</span></div><div><span className="proof-number">☁</span><span className="proof-label">Cloud deployments</span></div></section>
-      <section className="section section-wrap" id="about"><div className="section-heading"><div><span className="section-kicker">01 / ABOUT</span><h2>Engineering beyond<br/><span className="muted-heading">the prompt.</span></h2></div><p className="section-intro">I connect AI capabilities with the engineering discipline needed to ship dependable software.</p></div><div className="about-grid"><div className="about-main"><div className="about-mark"><Sparkles size={22}/></div><h3>From prototypes to production.</h3><p>As a Member of Technical Staff at CCTech, I work across AI development and Python backend engineering — building workflows that process engineering documents, structure domain knowledge, and support validation-focused applications.</p><p>My focus is not just making an LLM respond. It's designing the retrieval, orchestration, API, data, and validation layers around it so the whole system is useful and maintainable.</p><div className="about-tags"><span>AI engineering</span><span>Backend architecture</span><span>Enterprise workflows</span></div></div><div className="timeline"><div className="timeline-line"/><div className="timeline-item"><span className="timeline-dot active"/><div><span className="timeline-date">SEP 2025 — PRESENT</span><h4>Member of Technical Staff</h4><p className="timeline-company">CCTech · AI & Python Backend</p><p>Building AI-enabled engineering workflows, backend APIs, and cloud-integrated applications.</p></div></div><div className="timeline-item"><span className="timeline-dot"/><div><span className="timeline-date">CORE TOOLKIT</span><h4>Build · Integrate · Ship</h4><p className="timeline-company">Across the application stack</p><p>LLM orchestration, retrieval pipelines, API development, data persistence, and deployment.</p></div></div></div></div></section>
-      <section className="section section-wrap work-section" id="work"><div className="section-heading"><div><span className="section-kicker">02 / SELECTED WORK</span><h2>Projects with a<br/><span className="muted-heading">purpose.</span></h2></div><p className="section-intro">A selection of AI and backend systems I've built or worked on. Project links can be added as repositories or public demos become available.</p></div><div className="projects-grid">{projects.map((project) => {const Icon=project.icon;return <article className={`project-card accent-${project.accent}`} key={project.number}><div className="project-top"><span className="project-number">{project.number} / 04</span><span className="project-icon"><Icon size={21}/></span></div><div className="project-category">{project.category}</div><h3>{project.title}</h3><p>{project.description}</p><div className="project-stack">{project.stack.map(item=><span key={item}>{item}</span>)}</div><div className="project-bottom"><span>ENGINEERING CASE STUDY</span><ArrowDownRight size={18}/></div></article>})}</div></section>
-      <section className="section section-wrap" id="skills"><div className="section-heading"><div><span className="section-kicker">03 / EXPERTISE</span><h2>The tools behind<br/><span className="muted-heading">the systems.</span></h2></div><p className="section-intro">A practical stack spanning AI workflows, backend services, data infrastructure, and cloud delivery.</p></div><div className="skills-grid">{skills.map((group,i)=><div className="skill-group" key={group.title}><div className="skill-head"><span>0{i+1}</span><h3>{group.title}</h3></div><div className="skill-list">{group.items.map(skill=><span key={skill}>{skill}</span>)}</div></div>)}</div><div className="principles"><div><Zap size={18}/><span>Build for reliability</span></div><div><Code2 size={18}/><span>Keep systems modular</span></div><div><Database size={18}/><span>Make data useful</span></div></div></section>
-      <section className="contact-section" id="contact"><div className="section-wrap contact-inner"><div className="contact-copy"><span className="section-kicker">04 / CONTACT</span><h2>Have a problem<br/>worth <span className="gradient-text">solving?</span></h2><p>I'm interested in thoughtful engineering, AI products with real utility, and opportunities to build systems that make a difference.</p><a className="contact-email" href="mailto:hello@example.com"><Mail size={17}/> hello@example.com <ArrowUpRight size={15}/></a><div className="contact-socials"><a href="https://github.com/" target="_blank" rel="noreferrer"><Github size={18}/></a><a href="https://www.linkedin.com/" target="_blank" rel="noreferrer"><Linkedin size={18}/></a></div></div><form className="contact-form" onSubmit={submitContact}><div className="form-heading"><span>LET'S CONNECT</span><span className="form-required">* Required fields</span></div><label>Your name<input required minLength={2} maxLength={100} autoComplete="name" placeholder="Jane Smith" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label><label>Email address<input required type="email" maxLength={254} autoComplete="email" placeholder="jane@company.com" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label><label>What would you like to discuss?<textarea required minLength={10} maxLength={3000} rows={4} placeholder="Tell me a little about it..." value={form.message} onChange={e=>setForm({...form,message:e.target.value})}/></label><button className="button button-primary submit-button" type="submit" disabled={formState==='sending'}>{formState==='sending'?'Sending…':'Send message'} {formState==='success'?<Check size={17}/>:<ArrowRight size={17}/>}</button>{formMessage&&<p className={`form-feedback ${formState}`} role="status">{formMessage}</p>}<p className="form-note">Your message is sent securely to the portfolio API.</p></form></div></section>
-    </main><footer className="footer"><a className="brand footer-brand" href="#home"><span className="brand-mark">P<span>.</span></span><span>PRATEEK<span className="brand-sub">AI / BACKEND ENGINEER</span></span></a><span>Designed with intent. Built to ship.</span><a href="#home" className="back-top">BACK TO TOP ↑</a><span className="copyright">© {new Date().getFullYear()} Prateek</span></footer>
-  </>
+  return { theme, toggle }
 }
-function ResumeAccurateApp() {
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [form, setForm] = useState({ name: '', email: '', message: '' })
-  const [formState, setFormState] = useState<'idle' | 'sending' | 'success' | 'error'>('idle')
-  const [formMessage, setFormMessage] = useState('')
-  const closeMenu = () => setMenuOpen(false)
-  const github = 'https://github.com/prateeksinghrajpt'
-  const linkedin = 'https://www.linkedin.com/in/prateeksrajput/'
-  const leetcode = 'https://leetcode.com/u/prateeksinghrajput/'
-  const contactEmail = 'rajputprateeksingh075@gmail.com'
-  async function submitContact(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setFormState('sending'); setFormMessage('')
+
+function useTypedRole() {
+  const [state, setState] = useState({ index: 0, length: profile.roles[0].length, deleting: true })
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  useEffect(() => {
+    if (still) return
+    const role = profile.roles[state.index]
+    const full = state.deleting && state.length === role.length
+    const timer = setTimeout(() => setState(({ index, length, deleting }) => {
+      if (deleting) return length > 0 ? { index, length: length - 1, deleting } : { index: (index + 1) % profile.roles.length, length: 0, deleting: false }
+      return length < profile.roles[index].length ? { index, length: length + 1, deleting } : { index, length, deleting: true }
+    }), full ? 1800 : state.deleting ? 40 : 80)
+    return () => clearTimeout(timer)
+  }, [state, still])
+  return still ? profile.roles[0] : profile.roles[state.index].slice(0, state.length)
+}
+
+function useReveal() {
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (entry.isIntersecting) { entry.target.classList.add('visible'); observer.unobserve(entry.target) }
+    }), { threshold: 0.08 })
+    document.querySelectorAll('.reveal').forEach((element) => observer.observe(element))
+    return () => observer.disconnect()
+  }, [])
+}
+
+function Heading({ kicker, title, intro }: { kicker: string; title: string; intro: string }) {
+  return <div className="heading reveal"><span className="section-kicker">{kicker}</span><h2>{title}</h2><p>{intro}</p></div>
+}
+
+function ContactForm() {
+  const empty = { name: '', email: '', message: '' }
+  const [form, setForm] = useState(empty)
+  const [state, setState] = useState<'idle' | 'sending' | 'success' | 'error'>('idle')
+  const [feedback, setFeedback] = useState('')
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setState('sending'); setFeedback('')
     try {
       const response = await fetch(`${API_BASE_URL}/api/contact`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) })
       const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.detail || 'Could not send your message. Please try again.')
-      setFormState('success'); setFormMessage('Message sent. Thanks for reaching out!'); setForm({ name: '', email: '', message: '' })
-    } catch (error) { setFormState('error'); setFormMessage(error instanceof Error ? error.message : 'Something went wrong. Please try again.') }
+      if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Could not send your message. Please try again.')
+      setState('success'); setFeedback('Message sent. Thanks for reaching out!'); setForm(empty)
+    } catch (error) {
+      setState('error'); setFeedback(error instanceof Error ? error.message : 'Something went wrong. Please try again.')
+    }
   }
+
+  return <form className="card contact-form" onSubmit={submit}>
+    <label>Your name<input required minLength={2} maxLength={100} autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+    <label>Email address<input required type="email" maxLength={254} autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+    <label>Message<textarea required minLength={10} maxLength={3000} rows={5} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} /></label>
+    <button className="button primary" type="submit" disabled={state === 'sending'}>{state === 'sending' ? 'Sending...' : 'Send message'} <ArrowRight size={16} /></button>
+    {feedback && <p className={`feedback ${state}`} role="status">{feedback}</p>}
+  </form>
+}
+
+function Portfolio() {
+  const { theme, toggle } = useTheme()
+  const role = useTypedRole()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [filter, setFilter] = useState<'All' | Category>('All')
+  useReveal()
+
   return <>
-    <header className="topbar"><a className="brand" href="#home" onClick={closeMenu}><span className="brand-mark">P<span>.</span></span><span>PRATEEK<span className="brand-sub">AI / BACKEND ENGINEER</span></span></a><button className="mobile-menu" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button><nav className={menuOpen ? 'nav nav-open' : 'nav'}><a href="#about" onClick={closeMenu}>About</a><a href="#work" onClick={closeMenu}>Projects</a><a href="#skills" onClick={closeMenu}>Expertise</a><a href="#contact" onClick={closeMenu}>Contact</a><a className="nav-cta" href="#contact" onClick={closeMenu}>Let's talk <ArrowUpRight size={15} /></a></nav></header>
+    <header className="topbar">
+      <a className="brand" href="#home"><span>PS</span>{profile.name}</a>
+      <nav className={menuOpen ? 'nav open' : 'nav'}>{sections.map(([id, label]) => <a key={id} href={`#${id}`} onClick={() => setMenuOpen(false)}>{label}</a>)}</nav>
+      <div className="top-actions">
+        <button className="icon-button" onClick={toggle} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>{theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}</button>
+        <button className="icon-button menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation" aria-expanded={menuOpen}>{menuOpen ? <X size={18} /> : <Menu size={18} />}</button>
+      </div>
+    </header>
+
     <main>
-      <section className="hero section-wrap" id="home"><div className="hero-copy"><div className="eyebrow"><span className="status-dot" /> OPEN TO MEANINGFUL ENGINEERING OPPORTUNITIES</div><h1>Building intelligent<br />systems for the <span className="gradient-text">real world.</span></h1><p className="hero-lede">I'm Prateek — an AI Engineer and Python Backend Engineer with 1.5+ years of experience building production-ready AI solutions, agentic workflows, RAG pipelines, and scalable REST APIs.</p><div className="hero-actions"><a className="button button-primary" href="#work">Explore my work <ArrowRight size={17} /></a><a className="button button-ghost" href="/PrateekSingh_AIEngg.pdf" download><ArrowDown size={16} /> Download resume</a><a className="button button-ghost" href="#contact"><Mail size={16} /> Get in touch</a></div><div className="hero-socials"><a href={github} target="_blank" rel="noreferrer"><Github size={17} /> GitHub <ArrowUpRight size={13} /></a><a href={linkedin} target="_blank" rel="noreferrer"><Linkedin size={17} /> LinkedIn <ArrowUpRight size={13} /></a><a href={leetcode} target="_blank" rel="noreferrer"><Code2 size={17} /> LeetCode <ArrowUpRight size={13} /></a><span className="social-separator" /><span>Pune, Maharashtra</span></div></div><div className="hero-visual"><div className="visual-glow" /><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="code-window"><div className="window-bar"><div className="window-dots"><i /><i /><i /></div><span>agent_workflow.py</span><span className="window-live"><span /> LIVE</span></div><div className="code-body"><div className="code-line"><span className="line-no">01</span><span><b className="code-purple">class</b> <b className="code-blue">AIWorkflow</b>:</span></div><div className="code-line"><span className="line-no">02</span><span className="indent"><b className="code-purple">async def</b> <b className="code-yellow">execute</b>(self, task):</span></div><div className="code-line"><span className="line-no">03</span><span className="indent2">context = <b className="code-blue">await</b> self.retrieve(task)</span></div><div className="code-line"><span className="line-no">04</span><span className="indent2">result = <b className="code-blue">await</b> self.reason(context)</span></div><div className="code-line"><span className="line-no">05</span><span className="indent2"><b className="code-purple">return</b> self.validate(result)</span></div><div className="code-line code-comment"><span className="line-no">06</span><span># reliable by design <span className="cursor" /></span></div></div><div className="window-footer"><span><span className="green-dot" /> workflow ready</span><span>Python · async</span></div></div><div className="floating-chip chip-top"><BrainCircuit size={17} /><span><b>Agentic AI</b><small>Reason · Retrieve · Act</small></span></div><div className="floating-chip chip-bottom"><Server size={17} /><span><b>Backend systems</b><small>APIs · Data · Cloud</small></span></div><div className="visual-index">01 <span /> 03</div></div><a className="scroll-cue" href="#about"><span className="scroll-icon"><ArrowDown size={14} /></span> SCROLL TO EXPLORE</a></section>
-      <section className="proof-strip"><div><span className="proof-number">1.5+</span><span className="proof-label">Years building AI systems</span></div><div><span className="proof-number">AI</span><span className="proof-label">Agentic workflows</span></div><div><span className="proof-number">RAG</span><span className="proof-label">Knowledge retrieval</span></div><div><span className="proof-number">API</span><span className="proof-label">Python backends</span></div></section>
-      <section className="section section-wrap" id="about"><div className="section-heading"><div><span className="section-kicker">01 / ABOUT</span><h2>Engineering beyond<br /><span className="muted-heading">the prompt.</span></h2></div><p className="section-intro">I connect AI capabilities with the engineering discipline needed to ship dependable software.</p></div><div className="about-grid"><div className="about-main"><div className="about-mark"><Sparkles size={22} /></div><h3>From POC to production.</h3><p>As a Member of Technical Staff at CCTech, I build AI-enabled engineering workflows and Python backend services for document processing, rule extraction, validation, and cloud-integrated applications.</p><p>My work spans retrieval, orchestration, REST APIs, PostgreSQL and Redis data layers, authentication, and validation-focused applications that turn engineering knowledge into usable systems.</p><div className="about-tags"><span>AI engineering</span><span>Python backend</span><span>Enterprise workflows</span></div></div><div className="timeline"><div className="timeline-line" /><div className="timeline-item"><span className="timeline-dot active" /><div><span className="timeline-date">SEP 2025 — PRESENT</span><h4>Member of Technical Staff</h4><p className="timeline-company">CCTech · AI & Python Backend</p><p>Building document and rule-processing pipelines, REST APIs, and design-validation workflows with RAG, MCP, and Azure services.</p></div></div><div className="timeline-item"><span className="timeline-dot" /><div><span className="timeline-date">DEC 2024 — APR 2025</span><h4>ML Intern</h4><p className="timeline-company">Infotact Solutions</p><p>Developed forecasting, fraud-detection, and SOP-driven conversational AI applications.</p></div></div><div className="timeline-item"><span className="timeline-dot" /><div><span className="timeline-date">MAY 2024 — JUL 2024</span><h4>Data Science Intern</h4><p className="timeline-company">IIT Roorkee</p><p>Built gaze-fixation mapping with eye-tracking data and K-means clustering for driver behavior analysis.</p></div></div></div></div></section>
-      <section className="section section-wrap work-section" id="work"><div className="section-heading"><div><span className="section-kicker">02 / SELECTED WORK</span><h2>Projects with a<br /><span className="muted-heading">purpose.</span></h2></div><p className="section-intro">A selection of AI and backend systems built for engineering validation, incident investigation, and private data exploration.</p></div><div className="projects-grid">{projects.map((project) => { const Icon = project.icon; return <article className={`project-card accent-${project.accent}`} key={project.number}><div className="project-top"><span className="project-number">{project.number} / 03</span><span className="project-icon"><Icon size={21} /></span></div><div className="project-category">{project.category}</div><h3>{project.title}</h3><p>{project.description}</p><div className="project-stack">{project.stack.map((item) => <span key={item}>{item}</span>)}</div>{project.link ? <a className="project-bottom" href={project.link} target="_blank" rel="noreferrer"><span>VIEW LIVE DEMO</span><ArrowDownRight size={18} /></a> : <div className="project-bottom"><span>ENGINEERING CASE STUDY</span><ArrowDownRight size={18} /></div>}</article> })}</div></section>
-      <section className="section section-wrap" id="skills"><div className="section-heading"><div><span className="section-kicker">03 / EXPERTISE</span><h2>The tools behind<br /><span className="muted-heading">the systems.</span></h2></div><p className="section-intro">A practical stack spanning AI workflows, backend services, data infrastructure, and cloud delivery.</p></div><div className="skills-grid">{skills.map((group, i) => <div className="skill-group" key={group.title}><div className="skill-head"><span>0{i + 1}</span><h3>{group.title}</h3></div><div className="skill-list">{group.items.map((skill) => <span key={skill}>{skill}</span>)}</div></div>)}</div><div className="principles"><div><Zap size={18} /><span>Build for reliability</span></div><div><Code2 size={18} /><span>Keep systems modular</span></div><div><Database size={18} /><span>Make data useful</span></div></div></section>
-      <section className="contact-section" id="contact"><div className="section-wrap contact-inner"><div className="contact-copy"><span className="section-kicker">04 / CONTACT</span><h2>Have a problem<br />worth <span className="gradient-text">solving?</span></h2><p>I'm interested in thoughtful engineering, AI products with real utility, and opportunities to build systems that make a difference.</p><a className="contact-email" href={`mailto:${contactEmail}`}><Mail size={17} /> {contactEmail} <ArrowUpRight size={15} /></a><div className="contact-socials"><a href={github} target="_blank" rel="noreferrer" aria-label="GitHub"><Github size={18} /></a><a href={linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn"><Linkedin size={18} /></a><a href={leetcode} target="_blank" rel="noreferrer" aria-label="LeetCode"><Code2 size={18} /></a></div></div><form className="contact-form" onSubmit={submitContact}><div className="form-heading"><span>LET'S CONNECT</span><span className="form-required">* Required fields</span></div><label>Your name<input required minLength={2} maxLength={100} autoComplete="name" placeholder="Jane Smith" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label><label>Email address<input required type="email" maxLength={254} autoComplete="email" placeholder="jane@company.com" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></label><label>What would you like to discuss?<textarea required minLength={10} maxLength={3000} rows={4} placeholder="Tell me a little about it..." value={form.message} onChange={(event) => setForm({ ...form, message: event.target.value })} /></label><button className="button button-primary submit-button" type="submit" disabled={formState === 'sending'}>{formState === 'success' ? 'Sent' : formState === 'sending' ? 'Sending...' : 'Send message'} {formState === 'success' ? <Check size={17} /> : <ArrowRight size={17} />}</button>{formMessage && <p className={`form-feedback ${formState}`} role="status">{formMessage}</p>}<p className="form-note">Your message is sent securely to the portfolio API.</p></form></div></section>
+      <section className="hero wrap" id="home">
+        <div>
+          <p className="eyebrow"><span className="status-dot" /> Open to AI Engineering opportunities</p>
+          <h1>Hi, I'm <span className="gradient-text">{profile.name}</span></h1>
+          <p className="role" aria-label={profile.roles.join(', ')}><span aria-hidden="true">{role}<i className="caret" /></span></p>
+          <p className="lede">{profile.summary}</p>
+          <div className="actions">
+            <a className="button primary" href="#projects">See my work <ArrowRight size={16} /></a>
+            <a className="button" href="#contact"><Mail size={16} /> Get in touch</a>
+          </div>
+          <div className="socials">{socials.map(({ label, url, Icon }) => <a key={label} href={url} target="_blank" rel="noreferrer"><Icon size={17} /> {label}</a>)}</div>
+        </div>
+        <figure className="portrait"><div className="portrait-ring"><img src={profile.photo} alt={profile.name} width={267} height={268} /></div><figcaption>{profile.location}</figcaption></figure>
+      </section>
+
+      <section className="stats wrap reveal">{stats.map((stat) => <div key={stat.label}><strong>{stat.value}</strong><span>{stat.label}</span></div>)}</section>
+
+      <section className="section wrap" id="about">
+        <Heading kicker="ABOUT" title="One engineer, three hats" intro="I work from the data and the model through to the product around them." />
+        <div className="grid three">
+          <article className="card reveal"><h3>AI Engineer</h3><p>I take AI features from proof of concept to deployment. Currently doing this at CCTech.</p><ul><li>Agentic and multi-agent workflows with LangGraph, tool calling and MCP</li><li>Hybrid RAG with reranking, evaluated with RAGAS and traced with LangSmith</li><li>Validation, retries, fallbacks and human approval for reliability</li></ul></article>
+          <article className="card reveal"><h3>Data Scientist</h3><p>I turn raw data into models and measurable results.</p><ul><li>Time-series forecasting with ARIMA, LSTM and Prophet</li><li>K-means clustering on eye-tracking data from 1,000+ driving scenarios</li><li>Fraud-detection pipeline work with Kafka and Spark</li></ul></article>
+          <article className="card reveal"><h3>Full Stack Developer</h3><p>I build the product around the model, from database to browser.</p><ul><li>Secure async REST APIs with FastAPI, authentication and RBAC</li><li>PostgreSQL, Redis and DuckDB data layers</li><li>React and TypeScript interfaces, shipped with Docker, Render and Vercel</li></ul></article>
+        </div>
+      </section>
+
+      <section className="section wrap" id="projects">
+        <Heading kicker="PROJECTS" title="Things I've built" intro="Open a case study to see the problem, the approach and the pipeline." />
+        <div className="filters" role="group" aria-label="Filter projects">{filters.map((item) => <button key={item} className={item === filter ? 'active' : ''} aria-pressed={item === filter} onClick={() => setFilter(item)}>{item}</button>)}</div>
+        <div className="grid two">{projects.map((project) => <article className="card project" key={project.title} hidden={filter !== 'All' && !project.categories.includes(filter)}>
+          <span className="label">{project.categories.join(' / ')}</span>
+          <h3>{project.title}</h3>
+          <p>{project.tagline}</p>
+          <div className="tags">{project.stack.map((item) => <span key={item}>{item}</span>)}</div>
+          <details>
+            <summary>Case study</summary>
+            <p><b>Problem:</b> {project.problem}</p>
+            <ul>{project.built.map((point) => <li key={point}>{point}</li>)}</ul>
+            <ol className="flow">{project.flow.map((step) => <li key={step}>{step}</li>)}</ol>
+          </details>
+          <div className="links">
+            {project.demo && <a href={project.demo} target="_blank" rel="noreferrer">Live demo <ArrowUpRight size={15} /></a>}
+            {project.code && <a href={project.code} target="_blank" rel="noreferrer">Source code <Github size={15} /></a>}
+          </div>
+        </article>)}</div>
+      </section>
+
+      <section className="section wrap" id="experience">
+        <Heading kicker="EXPERIENCE" title="Where I've worked" intro="Production AI at CCTech, built on machine learning and data science internships." />
+        <div className="timeline">{experience.map((job) => <article className="card reveal" key={job.company}>
+          <span className="label">{job.period}</span>
+          <h3>{job.role} <span>@ {job.company}</span></h3>
+          <p>{job.project}</p>
+          <ul>{job.points.map((point) => <li key={point}>{point}</li>)}</ul>
+        </article>)}</div>
+      </section>
+
+      <section className="section wrap" id="data">
+        <Heading kicker="DATA SCIENCE" title="From raw signals to decisions" intro="Modelling and analysis work alongside my AI engineering." />
+        <div className="grid two">{dataScience.map((item) => <article className="card reveal" key={item.title}><h3>{item.title}</h3><p>{item.text}</p><div className="tags">{item.tags.map((tag) => <span key={tag}>{tag}</span>)}</div></article>)}</div>
+      </section>
+
+      <section className="section wrap" id="skills">
+        <Heading kicker="SKILLS" title="Toolkit" intro="What I use to design, build and ship." />
+        <div className="grid three">{skills.map((group) => <article className="card reveal" key={group.title}><h3>{group.title}</h3><p>{group.about}</p><div className="tags">{group.items.map((item) => <span key={item}>{item}</span>)}</div></article>)}</div>
+      </section>
+
+      <section className="section wrap">
+        <Heading kicker="BEYOND WORK" title="Practice and credentials" intro="Problem solving, education and certifications." />
+        <div className="grid two">
+          <article className="card leetcode reveal">
+            <h3 className="logo-title"><img className="leetcode-logo" src="/leetcode.svg" alt="" width={30} height={30} /> LeetCode</h3>
+            <p><strong>{leetcodeStats.total}</strong> problems solved <small>as of {leetcodeStats.updated}</small></p>
+            {(['easy', 'medium', 'hard'] as const).map((level) => <div className={`bar ${level}`} key={level}><span>{level}</span><div><i style={{ width: `${leetcodeStats[level] / leetcodeStats.total * 100}%` }} /></div><b>{leetcodeStats[level]}</b></div>)}
+            <div className="links"><a href={profile.leetcode} target="_blank" rel="noreferrer">View profile <ArrowUpRight size={15} /></a></div>
+          </article>
+          <article className="card reveal">
+            <h3>Education</h3>
+            <div className="school">
+              <img src="/nit-surat.svg" alt="NIT Surat logo" width={64} height={62} />
+              <p><b>B.Tech, National Institute of Technology, Surat</b><br />2021 - 2025 · CGPA 7.69/10</p>
+            </div>
+            <h3>Certifications</h3>
+            <div className="links column">{certifications.map((cert) => <a key={cert.name} href={cert.url} target="_blank" rel="noreferrer">{cert.name} · {cert.issuer} <ArrowUpRight size={15} /></a>)}</div>
+          </article>
+        </div>
+      </section>
+
+      <section className="section wrap">
+        <Heading kicker="TERMINAL" title="Prefer the command line?" intro="Explore the same portfolio by typing." />
+        <div className="reveal"><Terminal onToggleTheme={toggle} /></div>
+      </section>
+
+      <section className="section wrap contact" id="contact">
+        <div className="reveal">
+          <span className="section-kicker">CONTACT</span>
+          <h2>Let's build something <span className="gradient-text">useful.</span></h2>
+          <p>Hiring for an AI role or have a problem worth solving? Send me a message.</p>
+          <a className="email" href={`mailto:${profile.email}`}><Mail size={17} /> {profile.email}</a>
+          <div className="socials">{socials.map(({ label, url, Icon }) => <a key={label} href={url} target="_blank" rel="noreferrer"><Icon size={17} /> {label}</a>)}</div>
+        </div>
+        <ContactForm />
+      </section>
     </main>
-    <footer className="footer"><a className="brand footer-brand" href="#home"><span className="brand-mark">P<span>.</span></span><span>PRATEEK<span className="brand-sub">AI / BACKEND ENGINEER</span></span></a><span>Designed with intent. Built to ship.</span><a href="#home" className="back-top">BACK TO TOP ↑</a><span className="copyright">© {new Date().getFullYear()} Prateek</span></footer>
+
+    <footer className="footer wrap"><span>© {new Date().getFullYear()} {profile.name}</span><a href="#home">Back to top ↑</a></footer>
   </>
 }
 
-void App
-
-const aboutStrengths = [
-  { title: 'AI Engineering', items: 'AI agents, LLM integration, RAG pipelines, LangChain, LangGraph, prompt engineering, and MCP.' },
-  { title: 'Backend Engineering', items: 'Python, FastAPI, REST APIs, PostgreSQL, Redis, authentication, RBAC, and modular services.' },
-  { title: 'Cloud & Infrastructure', items: 'Microsoft Azure, Azure OpenAI, Azure AI Search, Document Intelligence, Docker, and CI/CD.' },
-]
-
-function ProfessionalAbout() {
-  const [target, setTarget] = useState<HTMLElement | null>(null)
-  useEffect(() => setTarget(document.getElementById('about')), [])
-  if (!target) return null
-  return createPortal(<><style>{`#about > .section-heading,#about > .about-grid{display:none}.professional-about{animation:about-enter .45s ease-out}@keyframes about-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}.professional-about .strength-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:22px}.professional-about .strength-card{border:1px solid var(--line);border-radius:10px;padding:21px;background:#0c1421}.professional-about .strength-card h4{margin:0 0 11px;font-size:13px}.professional-about .strength-card p{margin:0;color:#8f9fb7;font-size:11px;line-height:1.8}@media(max-width:640px){.professional-about .strength-grid{grid-template-columns:1fr}.professional-about .about-main{padding:23px}}`}</style><div className="professional-about"><div className="section-heading"><div><span className="section-kicker">01 / ABOUT</span><h2>Engineering intelligent systems.<br /><span className="muted-heading">Building reliable backends.</span></h2></div><p className="section-intro">An AI and backend engineer who turns complex engineering problems into production-ready software systems.</p></div><div className="about-grid"><div className="about-main"><div className="about-mark"><Sparkles size={22} /></div><h3>AI systems built with engineering discipline.</h3><p>I'm an NIT Surat graduate and Member of Technical Staff at CCTech, working at the intersection of AI engineering and Python backend development. I build LLM-powered applications, agentic workflows, and scalable APIs for real-world engineering problems.</p><p>My focus goes beyond calling an LLM API: I design the document-processing, retrieval, orchestration, validation, data, and backend layers that make AI systems reliable, maintainable, and useful from proof of concept through deployment.</p><div className="about-tags"><span>1.5+ years experience</span><span>NIT Surat</span><span>AI + backend systems</span></div></div><div className="timeline"><div className="timeline-line" /><div className="timeline-item"><span className="timeline-dot active" /><div><span className="timeline-date">SEP 2025 — PRESENT</span><h4>Member of Technical Staff</h4><p className="timeline-company">CCTech · AI Engineering & Python Backend</p><p>Building AI-powered engineering workflows for document processing, rule extraction, duplicate-rule detection, design validation, backend APIs, and MCP-based code-generation integrations.</p></div></div><div className="timeline-item"><span className="timeline-dot" /><div><span className="timeline-date">ENGINEERING APPROACH</span><h4>From complex requirements to dependable software</h4><p className="timeline-company">Production-oriented AI applications</p><p>Translating engineering requirements into modular services, reliable data flows, validation logic, and maintainable applications.</p></div></div></div></div><div className="strength-grid">{aboutStrengths.map((strength) => <article className="strength-card" key={strength.title}><h4>{strength.title}</h4><p>{strength.items}</p></article>)}</div></div></>, target)
+export default function App() {
+  return window.location.pathname === '/admin' ? <AdminDashboard /> : <Portfolio />
 }
-
-type ContactMessage = { id: number; name: string; email: string; message: string; created_at: string }
-
-function AdminDashboard() {
-  const googleButton = useRef<HTMLDivElement>(null)
-  const [token, setToken] = useState(() => localStorage.getItem('portfolio_admin_token') || '')
-  const [messages, setMessages] = useState<ContactMessage[]>([])
-  const [error, setError] = useState('')
-  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
-
-  const loadMessages = async (sessionToken: string) => {
-    const response = await fetch(`${API_BASE_URL}/api/admin/messages`, { headers: { Authorization: `Bearer ${sessionToken}` } })
-    if (!response.ok) throw new Error(response.status === 401 ? 'Your admin session has expired. Please sign in again.' : 'Could not load messages.')
-    setMessages(await response.json())
-  }
-
-  useEffect(() => { if (token) loadMessages(token).catch((reason: Error) => { setError(reason.message); localStorage.removeItem('portfolio_admin_token'); setToken('') }) }, [token])
-  useEffect(() => {
-    if (token || !clientId || !googleButton.current) return
-    const onCredential = async (response: { credential: string }) => {
-      setError('')
-      try {
-        const login = await fetch(`${API_BASE_URL}/api/admin/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential: response.credential }) })
-        const data = await login.json().catch(() => ({}))
-        if (!login.ok) throw new Error(data.detail || 'Sign-in was not accepted.')
-        localStorage.setItem('portfolio_admin_token', data.token); setToken(data.token)
-      } catch (reason) { setError(reason instanceof Error ? reason.message : 'Sign-in failed.') }
-    }
-    const render = () => {
-      const google = (window as typeof window & { google?: any }).google
-      if (!google || !googleButton.current) return
-      google.accounts.id.initialize({ client_id: clientId, callback: onCredential })
-      google.accounts.id.renderButton(googleButton.current, { theme: 'filled_blue', size: 'large', text: 'signin_with', width: 280 })
-    }
-    const existing = document.querySelector('script[data-google-identity]')
-    if (existing) { render(); return }
-    const script = document.createElement('script'); script.src = 'https://accounts.google.com/gsi/client'; script.async = true; script.dataset.googleIdentity = 'true'; script.onload = render; document.head.appendChild(script)
-  }, [clientId, token])
-
-  return <main className="admin-page"><style>{`.admin-page{min-height:100vh;padding:48px 6.5%;color:#e8edf7;background:#080d18}.admin-shell{width:min(100%,980px);margin:auto}.admin-top{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:30px}.admin-top h1{margin:0;font-size:clamp(28px,4vw,42px)}.admin-bell{position:relative;border:1px solid var(--line);background:#101a2b;color:#dceaff;border-radius:9px;padding:12px;cursor:pointer}.admin-count{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;display:grid;place-items:center;border-radius:50%;background:#3988f0;color:#06101f;font-size:10px;font-weight:800}.admin-login,.message-card{border:1px solid var(--line);background:#0d1422;border-radius:12px;padding:28px}.admin-login{max-width:440px;margin:11vh auto}.admin-login h2{margin-top:0}.admin-login p,.message-meta{color:#8f9fb7;line-height:1.7;font-size:13px}.admin-error{color:#ff9a9a;margin-top:14px}.message-list{display:grid;gap:13px}.message-card h3{margin:0 0 5px;font-size:16px}.message-card p{white-space:pre-wrap;line-height:1.65;margin:15px 0 0}.admin-actions{display:flex;gap:10px;align-items:center}.admin-actions button{border:1px solid var(--line);background:transparent;color:#dceaff;padding:10px 13px;border-radius:7px;cursor:pointer}@media(max-width:640px){.admin-page{padding:28px 6.5%}.admin-top{align-items:flex-start}.admin-login,.message-card{padding:20px}}`}</style><div className="admin-shell">{!token ? <section className="admin-login"><span className="section-kicker">PRIVATE ADMIN</span><h2>Portfolio inbox</h2><p>Sign in with the authorized Google account to view recruiter messages.</p>{clientId ? <div ref={googleButton} /> : <p className="admin-error">Google sign-in is not configured yet. Add VITE_GOOGLE_CLIENT_ID in Vercel.</p>}{error && <p className="admin-error">{error}</p>}</section> : <><header className="admin-top"><div><span className="section-kicker">PRIVATE ADMIN</span><h1>Recruiter messages</h1></div><div className="admin-actions"><button className="admin-bell" aria-label="Message inbox" onClick={() => loadMessages(token).catch((reason: Error) => setError(reason.message))}><Bell size={21} /><span className="admin-count">{messages.length}</span></button><button onClick={() => { localStorage.removeItem('portfolio_admin_token'); setToken(''); setMessages([]) }}>Sign out</button></div></header>{error && <p className="admin-error">{error}</p>}<section className="message-list">{messages.length ? messages.map((message) => <article className="message-card" key={message.id}><h3>{message.name}</h3><div className="message-meta"><a href={`mailto:${message.email}`}>{message.email}</a> · {new Date(message.created_at).toLocaleString()}</div><p>{message.message}</p></article>) : <article className="message-card"><h3>No messages yet</h3><p className="message-meta">New contact-form submissions will appear here.</p></article>}</section></>}</div></main>
-}
-
-function Portfolio() { return window.location.pathname === '/admin' ? <AdminDashboard /> : <><ResumeAccurateApp /><ProfessionalAbout /></> }
-
-export default Portfolio
