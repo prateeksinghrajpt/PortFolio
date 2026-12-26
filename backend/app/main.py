@@ -6,12 +6,13 @@ import time
 from contextlib import asynccontextmanager
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
-from fastapi import Depends, Header, FastAPI, HTTPException, status
+from fastapi import BackgroundTasks, Depends, Header, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from .config import ADMIN_EMAIL, ADMIN_TOKEN_SECRET, FRONTEND_ORIGINS, GOOGLE_CLIENT_ID
 from .database import Base, SessionLocal, engine
 from .models import ContactMessage
+from .notify import send_contact_email
 from .schemas import AdminLogin, AdminMessage, AdminToken, ContactCreate, ContactCreated
 
 
@@ -34,7 +35,7 @@ app.add_middleware(
     allow_origins=FRONTEND_ORIGINS,
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 
@@ -88,7 +89,7 @@ def health():
 
 
 @app.post("/api/contact", response_model=ContactCreated, status_code=status.HTTP_201_CREATED)
-def create_contact(payload: ContactCreate, db: Session = Depends(get_db)):
+def create_contact(payload: ContactCreate, background: BackgroundTasks, db: Session = Depends(get_db)):
     contact = ContactMessage(name=payload.name, email=str(payload.email), message=payload.message)
     try:
         db.add(contact)
@@ -98,6 +99,7 @@ def create_contact(payload: ContactCreate, db: Session = Depends(get_db)):
         db.rollback()
         # Do not leak database details to the public client.
         raise HTTPException(status_code=503, detail="Unable to save your message right now.") from exc
+    background.add_task(send_contact_email, contact.name, contact.email, contact.message)
     return ContactCreated(id=contact.id, message="Your message was received.")
 
 
